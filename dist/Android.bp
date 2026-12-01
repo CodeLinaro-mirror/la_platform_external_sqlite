@@ -97,7 +97,12 @@ cc_defaults {
                 "-DUSE_PREAD64",
                 "-Dfdatasync=fdatasync",
                 "-DHAVE_MALLOC_H=1",
-            ],
+            ] + select(release_flag("RELEASE_SQLITE_COMPACT_LOOKASIDE"), {
+                // Fit two-size lookaside (32,432 B with headers; 85 vs 123 slots) into
+                // 64-bit Scudo CID 31 (33,296 B, -31.5 KiB) and 32-bit CID 62 (32,784 B).
+                true: ["-DSQLITE_DEFAULT_LOOKASIDE=1200,27"],
+                default: [],
+            }),
         },
     },
     cflags: [
