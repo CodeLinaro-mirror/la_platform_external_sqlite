@@ -208,28 +208,16 @@ cc_library {
     },
 }
 
-// This static library is variant of libsqlite built without the ICU extension.
-// The library is supposed to be used in environments where the ICU extension
-// is not needed and the dependency to ICU (which is as large as 60+ MB) is not
-// desirable, like microdroid.
-cc_library_static {
-    name: "libsqlite_static_noicu",
+cc_defaults {
+    name: "libsqlite_noicu_defaults",
     defaults: [
         "sqlite-defaults",
         "release_package_libsqlite3_library_defaults",
     ],
-    visibility: [
-        "//external/perfetto",
-        "//external/python/cpython3",
-        "//external/rust/android-crates-io/crates/libsqlite3-sys",
-        "//external/sqlite:__subpackages__",
-        "//frameworks/base/ravenwood/libs/perfetto",
-        "//packages/modules/StatsD/statsd",
-    ],
     whole_static_libs: ["libsqlite3_android_noicu"],
     // Required to satisfy Soong image/SDK mutators on liblibsqlite3_sys when
     // sqlite.no_icu is enabled; direct vendor/product callers are blocked by
-    // visibility above.
+    // visibility on the concrete modules below.
     vendor_available: true,
     product_available: true,
     // Not define SQLITE_ENABLE_ICU
@@ -245,6 +233,39 @@ cc_library_static {
     ],
     min_sdk_version: "29",
     host_supported: true,
+}
+
+// This static library is variant of libsqlite built without the ICU extension.
+// The library is supposed to be used in environments where the ICU extension
+// is not needed and the dependency to ICU (which is as large as 60+ MB) is not
+// desirable, like microdroid.
+cc_library_static {
+    name: "libsqlite_static_noicu",
+    defaults: ["libsqlite_noicu_defaults"],
+    visibility: [
+        "//external/perfetto",
+        "//external/python/cpython3",
+        "//external/rust/android-crates-io/crates/libsqlite3-sys",
+        "//external/sqlite:__subpackages__",
+        "//frameworks/base/ravenwood/libs/perfetto",
+        "//packages/modules/StatsD/statsd",
+    ],
+}
+
+// Shared library variant of libsqlite built without the ICU extension, for
+// dynamically linked platform binaries (such as Rust dylib consumers of
+// librusqlite_noicu) that do not need ICU.
+cc_library_shared {
+    name: "libsqlite_noicu",
+    defaults: ["libsqlite_noicu_defaults"],
+    visibility: [
+        "//external/rust/android-crates-io/crates/libsqlite3-sys",
+        "//external/sqlite:__subpackages__",
+    ],
+    // libsqlite is a single gigantic C file, no need to run LTO.
+    lto: {
+        never: true,
+    },
 }
 
 // Build a minimal version of sqlite3 without any android specific
